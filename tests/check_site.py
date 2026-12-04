@@ -88,7 +88,8 @@ def check():
         assert 'class="placeholder"' not in text, f"{label}: unresolved placeholder"
         assert "Draft" not in text and "draft" not in text, f"{label}: stale draft notice"
         assert "mailto:mob5824@proton.me" in text, f"{label}: contact missing"
-        assert "https://discord.gg/rZzbuEjXrg" in text, f"{label}: community help link missing"
+        assert "https://groups.google.com/u/1/g/soundtrail" in text, f"{label}: Google Groups support link missing"
+        assert "https://discord.gg/rZzbuEjXrg" in text, f"{label}: Discord support link missing"
         for href in page.links:
             url = urlsplit(href)
             if url.scheme == "mailto":
@@ -166,7 +167,7 @@ def check_disclosures():
     assert "v1.0.9" in app and "v1.0.19" in app, "release history is stale"
     assert "soundtrail-1.0.19-debug.apk" in app, "install step must name the current APK"
     # The retired providers must not reappear as live integrations.
-    for text, name in (("index", app), ("privacy", privacy), ("terms", terms)):
+    for name, text in (("index", app), ("privacy", privacy), ("terms", terms)):
         assert "Spotify" not in text, f"{name}: Spotify is removed and must not be described as a connection"
         assert "SoundCloud" not in text, f"{name}: SoundCloud is removed and must not be described as a connection"
     # Claims that were stale against earlier reviews and must not regress:
@@ -192,9 +193,10 @@ def check_disclosures():
     assert "TheAudioDB" in privacy, "tag lookups must be disclosed"
     assert "Android Auto" in privacy and "Android Auto" in app, "the car path must be disclosed"
     assert "MEDIA_CONTENT_CONTROL" in privacy, "the Android Auto caller allowlist must be stated"
-    assert "Discord help group" in privacy and "third-party platform" in privacy, \
-        "the privacy policy must identify Discord as a third-party support channel"
-    assert "Discord help group" in terms, "the terms must cover the Discord support channel"
+    assert "Google Groups support group" in privacy and "Discord help group" in privacy and "third-party platforms" in privacy, \
+        "the privacy policy must identify both community support platforms"
+    assert "Google Groups support group" in terms and "Discord help group" in terms, \
+        "the terms must cover both community support channels"
     assert "Android Auto" in terms and "Ollama" in terms and "Arena" in terms, \
         "the terms must cover car, speech, and model providers"
     assert "which you must follow" in terms and "Privacy Policy before sending a mood request" in terms, \
