@@ -21,9 +21,9 @@ STALE_REPO = "egrie-tech/Geotagged-Music-App"
 ORIGIN = "egrie-tech.github.io"
 # Outbound service hosts are explicitly allow-listed; add each new destination deliberately.
 ALLOWED_DOMAINS = {
-    ORIGIN, "github.com", "google.com", "google.dev", "youtube.com", "priv.gc.ca",
-    "discord.gg", "jellyfin.org", "ollama.com", "openai.com", "openrouter.ai", "arena.ai",
-    "anthropic.com", "listenbrainz.org", "theaudiodb.com", "carto.com",
+    ORIGIN, "github.com", "google.com", "youtube.com", "priv.gc.ca",
+    "discord.gg", "jellyfin.org", "listenbrainz.org",
+    "openfreemap.org", "versatiles.org", "openstreetmap.org", "komoot.io",
 }
 LD_JSON = 'type="application/ld+json"'
 
@@ -125,7 +125,7 @@ def check_seo():
         assert f'rel="canonical" href="{url}"' in (ROOT / rel).read_text(), f"{rel}: canonical URL mismatch"
     assert "404.html" not in sitemap, "the error page does not belong in the sitemap"
     dates = set(re.findall(r"<lastmod>([^<]+)</lastmod>", sitemap))
-    assert dates == {"2026-12-04"}, f"sitemap lastmod dates must match the review date: {sorted(dates)}"
+    assert dates == {"2026-12-22"}, f"sitemap lastmod dates must match the review date: {sorted(dates)}"
     assert "Sitemap: " + base + "sitemap.xml" in robots, "robots.txt: sitemap line missing"
     assert not (ROOT / "privacy" / "index.html").read_text().count("noindex"), "legal pages must stay indexable"
     assert 'name="robots" content="noindex"' in (ROOT / "404.html").read_text(), "404 must stay out of the index"
@@ -161,52 +161,60 @@ def check_disclosures():
         "[mob5824m-wq](https://github.com/mob5824m-wq)" in readme, \
         "README: maintainer attribution must link both GitHub profiles"
     # Current version facts: the site pins the reviewed release on every legal page.
-    assert "1.0.19" in app, "landing page must name the reviewed app version"
-    assert '"softwareVersion":"1.0.19"' in app, "JSON-LD softwareVersion is stale"
-    assert "be10a21" in privacy and "be10a21" in terms, "legal pages must name the reviewed commit"
-    assert "v1.0.9" in app and "v1.0.19" in app, "release history is stale"
-    assert "soundtrail-1.0.19-debug.apk" in app, "install step must name the current APK"
-    # The retired providers must not reappear as live integrations.
+    assert "2.0.5" in app, "landing page must name the reviewed app version"
+    assert '"softwareVersion":"2.0.5"' in app, "JSON-LD softwareVersion is stale"
+    assert "18b2081" in privacy and "18b2081" in terms, "legal pages must name the reviewed commit"
+    assert "mob5824.soundtrail.app" in app and "mob5824.soundtrail.app" in privacy, \
+        "package ID rename must be reflected on the landing page and privacy policy"
+    assert "soundtrail-2.0.5.apk" in app, "install step must name the current APK"
+    # Retired providers must not reappear as live integrations.
     for name, text in (("index", app), ("privacy", privacy), ("terms", terms)):
         assert "Spotify" not in text, f"{name}: Spotify is removed and must not be described as a connection"
         assert "SoundCloud" not in text, f"{name}: SoundCloud is removed and must not be described as a connection"
+        assert "basemaps.cartocdn.com" not in text, f"{name}: CARTO raster tiles were replaced by OpenFreeMap/VersaTiles"
+        assert "Ollama" not in text, f"{name}: external AI mood providers were removed in 2.0"
+        assert "OpenRouter" not in text, f"{name}: external AI mood providers were removed in 2.0"
+        assert "Google AI Studio" not in text, f"{name}: external AI mood providers were removed in 2.0"
     # Claims that were stale against earlier reviews and must not regress:
     assert "soundtrail.duckdns.org" in privacy, "default sync server must be named in the policy"
     assert "soundtrail.duckdns.org" in terms, "default sync server must be named in the terms"
-    assert "Its public URL has not yet been assigned" not in privacy, "stale: server URL is now assigned"
-    assert "has not yet been assigned" not in terms, "stale: server URL is now assigned"
     assert "250 MiB" in privacy, "download caps are a material disclosure"
     assert "advertising ID" in privacy, "no-advertising-ID statement"
     # The app contains no Google services at all; state it plainly and never overclaim.
     assert "no Google Play services" in app, "landing page must state the app has no Google Play services code"
     assert "No Google services, no Google account" in app, "landing page must state no Google account is needed"
     assert "no Google services" in privacy, "the policy must state the app has no Google services code"
-    for text, name in (("index", app), ("privacy", privacy)):
+    for name, text in (("index", app), ("privacy", privacy)):
         assert "requires Google Play services" not in text, f"{name}: no feature requires Play services any more"
-    # Voice, speech, and optional model readings.
+    # Maps, address search, Passport, verified updates, analytics, and wake word.
+    assert "OpenFreeMap" in app and "VersaTiles" in app, "landing page must name vector map tile providers"
+    assert "tiles.openfreemap.org" in privacy and "tiles.versatiles.org" in privacy, \
+        "privacy policy must name vector map tile hosts"
+    assert "photon.komoot.io" in privacy and "nominatim.openstreetmap.org" in privacy, \
+        "privacy policy must name address geocoder hosts"
+    assert "SoundTrail Passport" in app and "SoundTrail Passport" in privacy and "SoundTrail Passport" in terms, \
+        "Passport sharing must be disclosed across pages"
+    assert "soundtrail-release-manifest.json" in app and "soundtrail-release-manifest.json" in privacy, \
+        "verified GitHub update manifest must be disclosed"
+    assert "REQUEST_INSTALL_PACKAGES" in privacy, "install-packages permission must be disclosed"
+    assert "FOREGROUND_SERVICE_MICROPHONE" in privacy, "Car Play wake word permission must be disclosed"
+    assert "POST /v1/analytics" in app and "POST /v1/analytics" in privacy, \
+        "opt-in anonymous usage counters must be disclosed"
+    assert "off by default" in privacy and "off by default" in app, "opt-in features must be disclosed as off by default"
+    # Voice, speech, and Android Auto.
     assert "RECORD_AUDIO" in privacy, "the microphone permission must be disclosed"
     assert "speech" in privacy and "text-to-speech" in privacy, "speech recognition and replies must be disclosed"
     assert "does not record" in privacy, "the policy must say the app does not record audio"
-    assert "Ollama" in privacy and "OpenAI-compatible" in privacy, "model providers must be named"
-    assert "Google AI Studio" in privacy and "Arena" in privacy, "hosted model providers must be named"
-    assert "off by default" in privacy, "the model reading must be disclosed as opt-in"
-    assert "TheAudioDB" in privacy, "tag lookups must be disclosed"
-    assert "Android Auto" in privacy and "Android Auto" in app, "the car path must be disclosed"
+    assert "Android Auto" in privacy and "Android Auto" in app and "Android Auto" in terms, \
+        "the car path must be disclosed"
     assert "MEDIA_CONTENT_CONTROL" in privacy, "the Android Auto caller allowlist must be stated"
     assert "Google Groups support group" in privacy and "Discord help group" in privacy and "third-party platforms" in privacy, \
         "the privacy policy must identify both community support platforms"
     assert "Google Groups support group" in terms and "Discord help group" in terms, \
         "the terms must cover both community support channels"
-    assert "Android Auto" in terms and "Ollama" in terms and "Arena" in terms, \
-        "the terms must cover car, speech, and model providers"
-    assert "which you must follow" in terms and "Privacy Policy before sending a mood request" in terms, \
-        "AI Mood users must follow provider terms and review its privacy policy"
-    assert "which you must follow" in app and "review its Privacy Policy before sending a mood request" in app, \
-        "the landing page must disclose the model-provider requirements"
     # ListenBrainz scrobbling disclosures.
     assert "ListenBrainz" in privacy and "ListenBrainz" in terms and "ListenBrainz" in app, \
         "scrobbling must be disclosed on every page that mentions it"
-    assert "off by default" in privacy and "off by default" in app, "scrobbling must be disclosed as opt-in"
     assert "half the track or four minutes" in privacy, "the listen rule must be stated in the policy"
     # Jellyfin and YouTube Music connections.
     assert "Jellyfin" in privacy and "Jellyfin" in terms, "the Jellyfin connection must be disclosed"
@@ -219,65 +227,29 @@ def check_disclosures():
     assert "managed on-device snapshots" in privacy, "on-device snapshots must be disclosed"
     assert "newest ten" in privacy, "snapshot retention must be stated"
     assert "not downloaded for keeps" in privacy, "YouTube Music must be disclosed as a playback-only source"
-    assert "extract" not in privacy.lower() or "does not extract" in privacy, \
-        "the policy must not describe an extraction feature that no longer exists"
     assert "yt-dlp" not in privacy and "yt-dlp" not in terms, "yt-dlp extraction is removed and must not be described"
     provider_policy_urls = (
         "https://policies.google.com/terms",
         "https://policies.google.com/privacy",
-        "https://developers.google.com/terms",
-        "https://ai.google.dev/gemini-api/terms",
         "https://www.youtube.com/t/terms",
         "https://jellyfin.org/",
         "https://jellyfin.org/docs/general/community-standards/servers/",
-        "https://www.theaudiodb.com/free_music_api",
+        "https://www.openstreetmap.org/copyright",
+        "https://openfreemap.org/",
+        "https://versatiles.org/",
+        "https://photon.komoot.io/",
+        "https://nominatim.openstreetmap.org/",
         "https://listenbrainz.org/",
         "https://listenbrainz.org/privacy/",
         "https://listenbrainz.org/terms/",
         "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
         "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
-        "https://ollama.com/terms",
-        "https://ollama.com/privacy",
-        "https://www.anthropic.com/legal/consumer-terms",
-        "https://www.anthropic.com/legal/commercial-terms",
-        "https://www.anthropic.com/legal/privacy",
-        "https://www.anthropic.com/legal/data-processing-addendum",
-        "https://openai.com/policies/row-terms-of-use/",
-        "https://openai.com/policies/",
-        "https://openai.com/policies/service-terms/",
-        "https://openai.com/policies/services-agreement/",
-        "https://openai.com/policies/row-privacy-policy/",
-        "https://openai.com/policies/api-data-usage-policies/",
-        "https://openrouter.ai/terms",
-        "https://openrouter.ai/privacy",
-        "https://help.arena.ai/articles/5629909088-terms-of-use",
-        "https://help.arena.ai/articles/3765052346-privacy-policy",
     )
     for url in provider_policy_urls:
         assert f'href="{url}"' in terms, f"terms: missing official provider policy link {url}"
     assert "Jellyfin is self-hosted software, not one hosted service" in terms, \
         "Jellyfin must not be described as one centrally hosted service"
-    assert "individual-services privacy policy does not cover API content" in terms, \
-        "OpenAI API data handling must not be conflated with its individual-services privacy policy"
-    assert "The Privacy Policy does not cover customer business/API content" in terms, "Anthropic API handling must be distinguished from its consumer privacy policy"
     assert "../terms/#provider-policy-links" in privacy, "privacy policy should link to the provider policy list"
-    assert "Before enabling AI Mood" in app and "changing the provider or endpoint URL" in app, \
-        "the landing page must advise users to re-check provider changes"
-    assert "Soundtrail cannot verify who operates a custom endpoint" in app, \
-        "custom endpoint limitations must be disclosed"
-    assert "follow its applicable terms and usage policies" in privacy, \
-        "the privacy policy must direct AI Mood users to provider terms and policies"
-    assert "Changing the provider or endpoint URL can change who receives the request" in privacy, \
-        "the privacy policy must disclose provider changes"
-    assert "Before enabling or changing an endpoint" in terms and "confirm you trust the destination" in terms, \
-        "the terms must advise users to verify endpoints before use"
-    for name, text in (("index", app), ("privacy", privacy), ("terms", terms)):
-        assert "not medical or mental-health advice, diagnosis, or crisis support" in text, \
-            f"{name}: AI Mood must be limited to music discovery, not health or crisis support"
-    assert "Avoid including sensitive or identifying details in mood descriptions" in app and privacy, \
-        "the landing page and privacy policy must warn against sensitive mood prompts"
-    assert "Do not include sensitive or identifying details in a mood prompt" in terms, \
-        "the terms must warn against sensitive mood prompts"
     assert "Keystore" in privacy, "stored secrets must be described"
     for name, text in (("index", app), ("privacy", privacy), ("terms", terms),
                        ("self-host", (ROOT / "self-host/index.html").read_text())):
@@ -285,7 +257,7 @@ def check_disclosures():
     assert STALE_REPO not in "".join(
         href for href in Page(privacy).links + Page(terms).links + Page(app).links if "http" in href
     ), "a legal page links the superseded repository"
-    print("PASS active-repo links, release facts, and the v1.0.19 disclosure set")
+    print("PASS active-repo links, release facts, and the v2.0.5 disclosure set")
 
 
 def check_self_host_guide():
@@ -301,13 +273,17 @@ def check_self_host_guide():
         "tar -czf /secure-backups/soundtrail-data-$(date +%F).tar.gz",
         "python3 run.py backup", "python3 run.py list", "python3 run.py verify",
         "python3 run.py restore NAME --yes",
+        "python3 run.py analytics", "python3 run.py prune",
+        "SOUNDTRAIL_ADMIN_TOKEN", "SOUNDTRAIL_MAX_SESSIONS",
+        "SOUNDTRAIL_ANALYTICS_RETENTION_DAYS",
         "SOUNDTRAIL_BACKUP_INTERVAL_SECONDS", "SOUNDTRAIL_BACKUP_KEEP",
+        "/v1/analytics", "/admin/analytics",
     ):
         assert text in guide, f"self-host guide missing setup instruction: {text}"
     assert "WantedBy=multi-user.target" in guide, "systemd unit needs an install target"
     assert "stop the service" in guide, "backup instructions must stop SQLite before archiving"
     assert "yt-dlp" not in guide and "FFmpeg" not in guide, "the server no longer extracts audio; the guide must not describe it"
-    print("PASS self-host guide: local smoke test, HTTPS proxy, systemd, managed backups")
+    print("PASS self-host guide: local smoke test, HTTPS proxy, systemd, analytics, managed backups")
 
 
 if __name__ == "__main__":
